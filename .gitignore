@@ -41,6 +41,12 @@ config.yaml
 docs/generated/
 output/
 screenshots/
+actions.json
+
+# 例の出力ファイル
+examples/screenshots/
+examples/actions.json
+examples/docs/
 
 # OS
 .DS_Store

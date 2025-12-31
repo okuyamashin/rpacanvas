@@ -1,18 +1,25 @@
 # RPA Canvas
 
-VSCode拡張の操作説明を自動生成するRPAツール
+GUIアプリケーションの操作説明を自動生成するRPAツール
 
 ## 概要
 
-RPA Canvasは、VSCode拡張の操作手順を自動的に記録し、スクリーンショットと説明文を含む操作マニュアルを生成するツールです。
+RPA Canvasは、GUIアプリケーション（VSCode拡張、デスクトップアプリなど）の操作手順を自動的に記録し、スクリーンショットと説明文を含む操作マニュアルを生成するツールです。
+
+**対応アプリケーション:**
+- ✅ VSCode拡張機能
+- ✅ 一般的なデスクトップアプリケーション（macOS/Windows）
+- ✅ ネイティブGUIアプリケーション
+- ⚠️ ブラウザアプリケーション（Playwright等の専用ツールを推奨）
 
 ## 機能
 
-- ✅ VSCode拡張の操作を自動記録
+- ✅ GUIアプリケーションの操作を自動記録（座標ベース、画像マッチング対応）
 - ✅ 各操作ステップでスクリーンショットを自動取得
 - ✅ 操作説明文の自動生成（LLM対応）
 - ✅ Markdown/HTML形式でのドキュメント生成
-- ✅ macOS/Windows対応
+- ✅ macOS/Windows対応（クロスプラットフォーム）
+- ✅ 画像マッチングによる要素検出（`locate_on_screen`）
 
 ## インストール
 
@@ -138,7 +145,7 @@ ANTHROPIC_API_KEY=your_api_key_here
 
 ### 使用例
 
-#### Pythonスクリプトから使用
+#### Pythonスクリプトから使用（一般的なGUIアプリケーション）
 
 ```python
 from rpacanvas import ActionRecorder, AutomationController, ScreenshotManager
@@ -152,18 +159,71 @@ screenshot_mgr = ScreenshotManager()
 # 記録開始
 recorder.start_recording()
 
-# 操作を実行して記録
+# 例: テキストエディタの操作
+# 1. アプリケーションを開く（手動または自動）
+# 2. メニューをクリック
 automation.click(100, 200)
 screenshot_path = screenshot_mgr.capture()
 recorder.record_action(
     ActionType.CLICK,
-    "メニューをクリック",
+    "ファイルメニューをクリック",
     {"x": 100, "y": 200},
+    screenshot_path
+)
+
+# 3. テキストを入力
+automation.type_text("Hello, World!")
+screenshot_path = screenshot_mgr.capture()
+recorder.record_action(
+    ActionType.TYPE,
+    "テキストを入力",
+    {"text": "Hello, World!"},
+    screenshot_path
+)
+
+# 4. ホットキーを使用
+automation.hotkey("cmd", "s")  # macOS: Cmd+S, Windows: Ctrl+S
+screenshot_path = screenshot_mgr.capture()
+recorder.record_action(
+    ActionType.HOTKEY,
+    "保存",
+    {"keys": ["cmd", "s"]},
     screenshot_path
 )
 
 # 記録終了
 recorder.stop_recording()
+
+# ドキュメントを生成
+from rpacanvas.document_generator import DocumentGenerator
+from rpacanvas.llm_generator import LLMGenerator
+
+llm_generator = LLMGenerator(provider="openai")
+doc_generator = DocumentGenerator(
+    recorder=recorder,
+    llm_generator=llm_generator,
+    output_format="markdown"
+)
+doc_generator.generate(title="アプリケーション操作マニュアル")
+```
+
+#### 画像マッチングを使用した操作（より堅牢）
+
+```python
+# 画面上で特定の画像を検索してクリック
+button_location = automation.locate_on_screen("button.png", confidence=0.8)
+if button_location:
+    x, y, width, height = button_location
+    center_x = x + width // 2
+    center_y = y + height // 2
+    automation.click(center_x, center_y)
+    screenshot_path = screenshot_mgr.capture()
+    recorder.record_action(
+        ActionType.CLICK,
+        "ボタンをクリック（画像マッチング）",
+        {"x": center_x, "y": center_y, "image": "button.png"},
+        screenshot_path
+    )
 ```
 
 ## アーキテクチャ
@@ -178,6 +238,30 @@ rpacanvas/
 ├── document_generator.py  # ドキュメント生成
 └── cli.py            # CLIインターフェース
 ```
+
+## 対応アプリケーション
+
+### ✅ 対応しているアプリケーション
+
+- **デスクトップアプリケーション**: macOS/Windowsのネイティブアプリ
+- **VSCode拡張**: VSCode内の拡張機能UI
+- **テキストエディタ**: 一般的なテキストエディタ（VSCode、Sublime Text等）
+- **IDE**: IntelliJ IDEA、Eclipse等（座標ベースの操作）
+- **その他GUIアプリ**: 座標ベースで操作できるアプリケーション全般
+
+### ⚠️ 制限事項
+
+- **ブラウザアプリケーション**: ブラウザの自動化にはPlaywrightやSelenium等の専用ツールを推奨
+- **動的UI**: レイアウトが頻繁に変わるアプリケーションは画像マッチング機能の活用を推奨
+- **権限**: macOSでは「画面収録」と「アクセシビリティ」の権限が必要
+
+### 💡 使い方のヒント
+
+- **座標ベース**: 画面座標を指定して操作（シンプルだが画面サイズに依存）
+- **画像マッチング**: `locate_on_screen()`を使用して画面上の要素を検出（より堅牢）
+- **組み合わせ**: 座標と画像マッチングを組み合わせて使用
+
+詳細な使用例は `examples/` ディレクトリを参照してください。
 
 ## ライセンス
 
