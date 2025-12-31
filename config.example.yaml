@@ -1,0 +1,39 @@
+# RPA Canvas 設定ファイル
+# このファイルを config.yaml にコピーして使用してください
+
+# スクリーンショット設定
+screenshot:
+  format: png  # png, jpg
+  quality: 90  # jpgの場合の品質（1-100）
+  delay: 0.5   # 操作後の待機時間（秒）
+  output_dir: screenshots
+
+# LLM設定（説明文生成用）
+llm:
+  provider: openai  # openai, anthropic, local, none
+  # APIキーは環境変数から読み込み（OPENAI_API_KEY, ANTHROPIC_API_KEY）
+  model: gpt-4o-mini
+  temperature: 0.7
+  max_tokens: 500
+
+# 出力設定
+output:
+  format: markdown  # markdown, html
+  template: default
+  output_dir: docs/generated
+  include_timestamp: true
+
+# VSCode設定
+vscode:
+  # VSCodeのパス（自動検出も可能）
+  path: null
+  # 拡張機能の検出方法
+  extension_detection: auto  # auto, manual
+
+# 操作記録設定
+recording:
+  auto_screenshot: true
+  record_mouse_movements: true
+  record_keyboard_input: false  # セキュリティ上の理由でデフォルトはfalse
+  step_delay: 1.0  # 各ステップ間のデフォルト待機時間（秒）
+
